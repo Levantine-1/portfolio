@@ -1,22 +1,12 @@
-data "vault_generic_secret" "aws_delegation_creds" {
-  path = "kv/aws/iam_access_keys/subdomain_delegation"
-}
-
-provider "aws" {
-  # NOTE: The delegation account is used for DNS subdomain delegation between the root account and the subdomain account
-  alias = "delegate"
-  region = var.region
-  access_key = try(data.vault_generic_secret.aws_delegation_creds.data["access_key"], null)
-  secret_key = try(data.vault_generic_secret.aws_delegation_creds.data["secret_key"], null)
-}
-
-
-# NOTE: This is already created by the bastion instance
-# resource "aws_route53_record" "configure_delegate_record" {
-#   provider = aws.delegate
-#   zone_id = var.levantine_io_hosted_zone_id
-#   name    = "levantine.io"
-#   type    = "A"
-#   ttl     = 300
-#   records = [data.aws_instance.bastion_instance.public_ip]
-# }
+# No delegate-zone record needed for portfolio: the bare "levantine.io"
+# apex is already owned by the core repo's ec2/instances/bastion.tf
+# (create_prod_redirect_record_levantine_io). This file previously
+# declared an aws.delegate provider + Vault-sourced credentials data
+# source here even though the one resource that used them was already
+# commented out -- harmless when applied from `service` (which can reach
+# Vault), but broken from a GitHub-hosted runner with no route to
+# vault.internal.levantine.io, and Terraform evaluates declared data
+# sources regardless of whether anything consumes their output. Removed
+# entirely rather than left commented, since portfolio has no actual use
+# for this provider (unlike thisper/processMining/DataGateway, which do
+# manage a real delegate-zone record).
